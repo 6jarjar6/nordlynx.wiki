@@ -1,0 +1,55 @@
+# LAN and Allow Lists
+
+The NordLynx container sets a `DROP` policy on all traffic. By default, nothing reaches the host. Two mechanisms reopen the path: local network ranges and domain allow lists.
+
+## Local network ranges
+
+`NET_LOCAL` (or its alias `NETWORK`) declares CIDR ranges to keep on the direct path. The container adds a route for each range and programs iptables rules to accept traffic to and from it.
+
+```yaml
+environment:
+  - PRIVATE_KEY=xxxxx
+  - NET_LOCAL=192.168.0.0/16
+```
+
+Separators: comma or space. Each range is processed individually.
+
+Behavior:
+- The container inserts a route for the range through the host gateway.
+- It accepts inbound and outbound traffic to the range.
+- Return traffic from devices on that range is permitted.
+
+Without `NET_LOCAL`, the host cannot reach the container after the tunnel is up. The `DROP` policy blocks it. Setting `NET_LOCAL` is typically required for any host-side use.
+
+## Domain allow lists
+
+`ALLOW_LIST` (or its alias `WHITELIST`) declares domains to keep on the direct path. The container strips the scheme and path from each entry and adds an iptables rule to accept traffic to the resulting hostname.
+
+```yaml
+environment:
+  - PRIVATE_KEY=xxxxx
+  - ALLOW_LIST=rarbg.to,yts.mx
+```
+
+Separators: comma or space. Entries can be full URLs or bare hostnames.
+
+Behavior:
+- The container extracts the hostname from each entry.
+- It accepts outbound traffic to that hostname on `eth0`. The script hardcodes `eth0` rather than honoring `INTERFACE`.
+- Traffic stays on the direct path and does not traverse the tunnel.
+
+## Interaction
+
+Both mechanisms operate on the same `DROP` policy. They are additive. A range in `NET_LOCAL` and a domain in `ALLOW_LIST` can both be active at once. Everything else that is not explicitly permitted goes through the tunnel.
+
+## Verify
+
+```bash
+# From the host, ping a device in the LAN range
+ping 192.168.1.10
+
+# From the host, check an allowed domain
+curl -s https://yts.mx
+```
+
+Traffic to the range or the domain succeeds. Traffic to anything else returns the NordVPN server address.
