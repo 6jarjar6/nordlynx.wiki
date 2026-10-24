@@ -89,11 +89,11 @@ environment:
   - DNS=103.86.96.100,103.86.99.100
 ```
 
-## The host cannot reach the container
+## Devices on the host LAN cannot route through the container
 
-Symptom: Services on the container are unreachable from the host after the tunnel is up.
+Symptom: Ping or curl from the host's LAN fails. The tunnel is up.
 
-Cause: The `DROP` policy blocks the host. `NET_LOCAL` is not set.
+Cause: The host's subnet is not visible from inside the container. The `DROP` policy blocks it because `NET_LOCAL` is not set.
 
 Fix: Declare the host's range.
 ```yaml

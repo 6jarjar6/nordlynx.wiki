@@ -28,12 +28,12 @@ On any failure, the container prints a hint and sleeps. It does not start the se
 ## Networking
 
 `20-inet` does the following:
-- Flushes the firewall rules.
-- Opens the host subnet so the host can reach the container.
+- On the first interface with an IP address, flushes the existing firewall rules.
+- Opens all interfaces that have an IP address, in both directions.
 - Accepts established and related traffic.
 - Accepts loopback traffic.
-- Masquerades outbound traffic through the `wg+` interface.
-- Confirms the host can reach the NordVPN API. It retries on `NO_CONNECTION_RETRY` intervals.
+- Accepts outgoing traffic on the `wg+` interface and masquerades it.
+- Waits until `api.nordvpn.com` resolves. An unresolvable hostname means the host has no DNS, so it retries on `NO_CONNECTION_RETRY` intervals.
 
 `30-route` and `40-allowlist` open the direct-path exceptions described in [LAN and Allow Lists](LAN-And-Allow-Lists).
 

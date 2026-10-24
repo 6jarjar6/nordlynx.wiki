@@ -23,7 +23,7 @@ A build fails if the Trivy gate trips. The gate logic is documented in [Security
 
 ## Release cadence
 
-Tags are published on the first of the month and on pushes to `main`. The `latest` tag tracks the newest image. Date-tagged images (`YYYY-MM-DD`) are immutable snapshots.
+Every build publishes the `:branch` tag. In addition, on the first of the month and on pushes to `main`, the pipeline also publishes `:latest` and a date tag (`YYYY-MM-DD`). The `:latest` tag therefore reflects the newest image tagged on those occasions. Date-tagged images are immutable snapshots.
 
 ## Base image
 

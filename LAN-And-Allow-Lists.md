@@ -19,7 +19,7 @@ Behavior:
 - It accepts inbound and outbound traffic to the range.
 - Return traffic from devices on that range is permitted.
 
-Without `NET_LOCAL`, the host cannot reach the container after the tunnel is up. The `DROP` policy blocks it. Setting `NET_LOCAL` is typically required for any host-side use.
+Without `NET_LOCAL`, devices on the host's LAN cannot send traffic through the container. The host's subnet is not visible from inside the container, so the `DROP` policy blocks it. Setting `NET_LOCAL` is typically required for any host-side use.
 
 ## Domain allow lists
 
