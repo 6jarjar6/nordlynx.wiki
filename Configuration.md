@@ -17,7 +17,6 @@ If neither is set, the validation step stops the container and prints `Missing P
 |---|---|---|---|
 | `PUBLIC_KEY` | auto-selected | `wireguard/run` | Peer public key. If empty, the container picks it from the NordVPN recommendation API. |
 | `END_POINT` | auto-selected | `wireguard/run` | Server address and port. If empty, the container derives it from the API. |
-| `COUNTRY_CODE` | unset | `wireguard/run` | Accepted for compatibility, but the recommendation API is geo-personalized (best server near you) and does not honor country filtering. Prints an informational note only. |
 | `LIMIT` | `1` | `wireguard/run` | Number of servers to request from the recommendation API. |
 | `OFFSET` | `0` | `wireguard/run` | Index into the recommendation API list to select from. |
 | `QUERY` | unset | `wireguard/run` | Appended to the recommendation API URL. |
