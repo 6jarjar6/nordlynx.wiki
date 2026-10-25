@@ -6,14 +6,14 @@ This page walks through the container's lifecycle: the bootstrap scripts, the Wi
 
 The LinuxServer base image runs `cont-init.d` scripts in lexicographic order before starting services. Each script performs a narrow job.
 
-| Order | Script | Job |
-|---|---|---|
-| 1 | `00-firewall` | Sets the iptables and ip6tables policies to `DROP` on `INPUT`, `OUTPUT`, and `FORWARD`. |
-| 2 | `10-validate` | Checks the WireGuard module, `iptables-nft`, the `ip6tables-nft` kill switch, and the presence of a key. Stops on any failure. |
-| 3 | `20-inet` | Opens the host subnet, sets conntrack and loopback rules, masquerades outbound traffic, and confirms internet access. Applies the same rules to IPv6. |
-| 4 | `30-route` | Adds routes for `NET_LOCAL` ranges and permits traffic to them. |
-| 5 | `40-allowlist` | Adds iptables rules for `ALLOW_LIST` domains. |
-| 6 | `50-net6-local` | Adds routes and ip6tables rules for `NET6_LOCAL` IPv6 ranges. Mirrors `30-route`. |
+| Step | Details |
+|:------|:-------|
+| 1 · `00-firewall` | Sets the iptables and ip6tables policies to `DROP` on `INPUT`, `OUTPUT`, and `FORWARD`. |
+| 2 · `10-validate` | Checks the WireGuard module, `iptables-nft`, the `ip6tables-nft` kill switch, and the presence of a key. Stops on any failure. |
+| 3 · `20-inet` | Opens the host subnet, sets conntrack and loopback rules, masquerades outbound traffic, and confirms internet access. Applies the same rules to IPv6. |
+| 4 · `30-route` | Adds routes for `NET_LOCAL` ranges and permits traffic to them. |
+| 5 · `40-allowlist` | Adds iptables rules for `ALLOW_LIST` domains. |
+| 6 · `50-net6-local` | Adds routes and ip6tables rules for `NET6_LOCAL` IPv6 ranges. Mirrors `30-route`. |
 
 The firewall drops everything first. Subsequent scripts open only what is needed. This ordering guarantees that the tunnel is mandatory.
 
