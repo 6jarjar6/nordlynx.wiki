@@ -36,10 +36,11 @@ Auto-selection happens when `PUBLIC_KEY` or `END_POINT` is empty. The container 
 
 | Variable | Default | Where read | Notes |
 |---|---|---|---|
-| `INTERFACE` | `eth0` | `cont-init/20-inet`, `cont-init/30-route` | The container's external interface. |
+| `INTERFACE` | `eth0` | `cont-init/20-inet`, `cont-init/30-route`, `cont-init/40-allowlist`, `cont-init/50-net6-local` | The container's external interface. |
 | `NO_CONNECTION_RETRY` | `5` | `cont-init/20-inet` | Seconds between retries when the host has no internet. |
 | `NET_LOCAL` | unset | `cont-init/30-route` | CIDR ranges to keep on the direct path. Accepts comma or space separators. |
 | `NETWORK` | unset | `cont-init/30-route` | Alias for `NET_LOCAL`. Honored when `NET_LOCAL` is empty. |
+| `NET6_LOCAL` | unset | `cont-init/50-net6-local` | IPv6 CIDR ranges to keep on the direct path. Accepts comma or space separators. Mirrors `NET_LOCAL`. |
 | `ALLOW_LIST` | unset | `cont-init/40-allowlist` | Domains to keep on the direct path. Accepts comma or space separators. |
 | `WHITELIST` | unset | `cont-init/40-allowlist` | Alias for `ALLOW_LIST`. Honored when `ALLOW_LIST` is empty. |
 
@@ -61,10 +62,6 @@ Auto-selection happens when `PUBLIC_KEY` or `END_POINT` is empty. The container 
 | `POST_DOWN` | unset | `wireguard/run` | Commands run after the interface comes down. |
 
 These are inserted into the `wg0` config as-is. The string `%i` expands to the interface name.
-
-## Not wired
-
-`NET6_LOCAL` appears in the README but is not read by any script. It has no effect. IPv6 LAN ranges are not processed by the current code.
 
 ## Sources
 

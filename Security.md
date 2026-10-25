@@ -42,3 +42,20 @@ This closes the CodeQL alert for a missing explicit permissions block.
 ## Dependencies
 
 Renovate watches the base image and the action digests. It proposes updates and the pipeline runs them. Automerge is enabled for safe updates.
+
+## Fail-closed IPv6 kill switch
+
+The container's firewall policy is `DROP` for both IPv4 and IPv6. If `ip6tables` cannot run, the IPv6 policy is silently ineffective, and no IPv6 traffic is blocked. The container therefore treats this as a fatal condition.
+
+At startup, `10-validate` runs `ip6tables-nft -L`. If it fails, the container detects whether IPv6 is present:
+
+- **Strong signal** — any non-loopback IPv6 address in `/proc/net/if_inet6`.
+- **Weak signal** — the kernel exposes the IPv6 subsystem (`/proc/sys/net/ipv6`) and it is not globally disabled (`net.ipv6.conf.all.disable_ipv6 != 1`).
+
+If either signal is present, the container stops and prints a diagnosis. If IPv6 is absent, it warns and continues. The gate is fail-closed: it refuses to run with an exposed IPv6 stack and no IPv6 firewall.
+
+Two ways to satisfy it:
+- Grant `NET_ADMIN` so `ip6tables` can run.
+- Disable IPv6 in the container, e.g. `--sysctl net.ipv6.conf.all.disable_ipv6=1`.
+
+A point-in-time default-route check is insufficient, so the gate does not rely on one. Router advertisements or a late network attach can install IPv6 routes after startup, and on-link, ULA, and link-local peers can reach the container without any default route. The address-or-stack detection catches those.
