@@ -45,7 +45,7 @@ DNS configured: ...
 Connected! (ᵔᵕᵔ)/
 ```
 
-Set `COUNTRY_CODE` and the log also shows `Country ID:` and `API URL:`. Set `RECONNECT` and the log shows `Reconnecting in ...` before cycling.
+Set `COUNTRY_CODE` and the log also shows a `NOTE:` (it is accepted for compatibility, but the recommendation API is geo-personalized and does not honor country filtering). Set `RECONNECT` and the log shows `Reconnecting in ...` before cycling.
 
 If the log shows `Missing PRIVATE_KEY`, the container is waiting. Stop it, fix the key, and start it again.
 
