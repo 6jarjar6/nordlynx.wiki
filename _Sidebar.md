@@ -8,3 +8,4 @@
 * [Internals](Internals)
 * [Security](Security)
 * [Contributing](Contributing)
+* [Synology Setup](Synology)
