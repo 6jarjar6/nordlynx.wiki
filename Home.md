@@ -2,7 +2,7 @@
 
 NordLynx is a Docker image that routes a host's traffic through a NordVPN WireGuard server. It wraps the WireGuard protocol[1] in the NordVPN NordLynx protocol[2] and runs it as a long-lived container.
 
-This image is a fork of [bubuntux/nordlynx](https://github.com/bubuntux/nordlynx)[7], maintained by 6jarjar6. It is built on the [LinuxServer Alpine base image](https://github.com/linuxserver/docker-baseimage-alpine) and publishes multi-arch images (amd64, arm64) to [DockerHub](https://hub.docker.com/r/6jarjar6/nordlynx) and [GHCR](https://github.com/6jarjar6/nordlynx/pkgs/container/nordlynx).
+This image is originally developed by [bubuntux](https://github.com/bubuntux)[7] and maintained by 6jarjar6. It is built on the [LinuxServer Alpine base image](https://github.com/linuxserver/docker-baseimage-alpine) and publishes multi-arch images (amd64, arm64) to [DockerHub](https://hub.docker.com/r/6jarjar6/nordlynx) and [GHCR](https://github.com/6jarjar6/nordlynx/pkgs/container/nordlynx).
 
 ## Contents
 

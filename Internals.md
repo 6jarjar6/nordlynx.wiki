@@ -48,24 +48,54 @@ The service is a `longrun` service. The `run` script starts it and the `finish` 
 Startup (`run`):
 1. If `PUBLIC_KEY` or `END_POINT` is empty, query the NordVPN API for a recommended server.
 2. Write `wg0.conf` with the interface and peer settings.
-3. Bring up the interface with `wg-quick up wg0`.
+3. Bring up the interface with `wg-quick up wg0` (retrying on `NO_CONNECTION_RETRY` intervals if it fails).
 4. Write `/etc/resolv.conf` directly from the `DNS` variable.
-5. Sleep for `RECONNECT` seconds, or indefinitely if `RECONNECT` is unset.
+5. Enter the post-connect watchdog loop.
 
 Shutdown (`finish`):
 1. Print the connection summary.
 2. Tear down the interface with `wg-quick down wg0`.
 3. Remove `wg0.conf`.
 
+## The post-connect watchdog
+
+A `wg-quick up` that succeeds at startup does not guarantee the tunnel stays alive. If the peer dies (server restart, host reboot, WAN fault), the tunnel goes dark silently. The default-deny policy still protects, but the `ESTABLISHED,RELATED` output window stays open: established connections can keep riding `eth0`. The watchdog supervises the latest handshake and resurrects the tunnel when it goes stale.
+
+Tunables (all in `run`):
+
+| Variable | Details |
+|:---------|:-------|
+| `dead_seconds` | Default `120` · ~4.8× the 25s `PersistentKeepAlive`. A handshake older than this (or never occurred) marks the tunnel dead. |
+| `check_interval` | Default `15` · Seconds between supervision reads. Steady-state is pure monitoring. |
+| `cooldown` | Default `60` · Minimum gap between forced re-establishments (anti-flap). |
+| `grace_dead_seconds` | Default `120` · Grace window after each (re-)establishment before the dead check arms. |
+
+The grace window exists because a fresh interface is still pending its first handshake (the first `PersistentKeepAlive` fires at +25s). Judging deadness before that would false-positive a healthy, pending tunnel and reset it in a kick loop. The grace window resets only when `wg-quick up` actually succeeds; a failed bring-up leaves the dead check armed so the fault is rediscovered promptly instead of being shielded for another grace window.
+
+When the dead check trips (age > `dead_seconds`, cooldown elapsed):
+1. `conntrack -F` — flush all established state so the `ESTABLISHED,RELATED` rule matches nothing and the default-deny policy closes the leak (fail-closed).
+2. `wg-quick down wg0` then `wg-quick up wg0` — tear down and re-establish. `wg-quick up` fails if the interface already exists (the common case), so the interface is brought down first.
+
+If `RECONNECT` is set, the watchdog additionally hands off to the supervisor after `RECONNECT` seconds (it restarts the service and reselects the server).
+
 ## Healthcheck
 
-The Dockerfile defines a healthcheck:
+The Dockerfile defines a healthcheck that calls the shared helper `/etc/lib/wg_age.sh`:
 
 ```
-[ $(( $(date -u +%s) - $(wg show wg0 latest-handshakes | awk '{print $2}') )) -le 120 ] || exit 1
+v="$(/etc/lib/wg_age.sh 2>/dev/null)"; [ -n "$v" ] && [ "$v" -le 120 ] || exit 1
 ```
 
-It computes the age of the last handshake and fails if it exceeds 120 seconds. This is the signal that the container is actually maintaining a tunnel.
+It prints the age in seconds of the oldest peer's latest handshake and fails the check if it exceeds 120 seconds, or if the helper prints nothing (interface gone, no peers, or `never` — both fail closed, as they should). This is the same parser the watchdog uses, so the healthcheck and the watchdog agree on deadness.
+
+## Shared age helper
+
+`/etc/lib/wg_age.sh` is the single source of truth for handshake age, used by both the watchdog and the healthcheck. `wg` reports `latest-handshakes` differently depending on the `wireguard-tools` version:
+
+- Older tools: a human-readable duration such as `1 hour ago` or `never`.
+- Newer tools (`1.0.20260223+`): the raw epoch seconds of the last handshake (`0` when never).
+
+The helper understands both: a 10+ digit token (or a bare number with no unit) is taken as an epoch (`age = now - epoch`, clamped ≥0; `0` means never); anything else is converted from the human duration by summing number/unit pairs. It takes the **oldest** peer (a conservative choice: one fresh handshake must not mask a stale peer). On any failure — missing interface, no peers, no output — it prints nothing, and the caller treats that as dead.
 
 ## DNS fix
 
@@ -80,7 +110,7 @@ This decouples DNS from the interface bring-up and keeps the tunnel stable acros
 
 ## The base image
 
-The image is built on the LinuxServer Alpine base image. The base image provides `with-contenv`, the `cont-init.d` and `services.d` runner, and the `PUID`/`PGID`/`TZ` conventions. The Dockerfile adds `bash`, `wireguard-tools`, `curl`, `jq`, `iptables`, and `ip6tables`, upgrades the packages, and applies a `sed` patch to `wg-quick`.
+The image is built on the LinuxServer Alpine base image. The base image provides `with-contenv`, the `cont-init.d` and `services.d` runner, and the `PUID`/`PGID`/`TZ` conventions. The Dockerfile adds `bash`, `wireguard-tools`, `curl`, `jq`, `iptables`, `ip6tables`, and `conntrack-tools` (for the watchdog's `conntrack -F` fail-closed flush), upgrades the packages, and applies a `sed` patch to `wg-quick`.
 
 ## Sources
 
